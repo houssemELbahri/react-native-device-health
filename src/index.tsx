@@ -1,1 +1,6 @@
-export { getThermalState, isLowPowerMode } from './deviceHealth';
+export {
+  getThermalState,
+  isLowPowerMode,
+  addThermalChangeListener,
+  addLowPowerModeListener,
+} from './deviceHealth';

@@ -1,10 +1,12 @@
 package com.devicehealth
 
-import com.facebook.react.bridge.ReactApplicationContext
-
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.PowerManager
+import com.facebook.react.bridge.ReactApplicationContext
 
 class DeviceHealthModule(reactContext: ReactApplicationContext) :
   NativeDeviceHealthSpec(reactContext) {
@@ -12,18 +14,55 @@ class DeviceHealthModule(reactContext: ReactApplicationContext) :
   private val powerManager =
     reactContext.getSystemService(Context.POWER_SERVICE) as PowerManager
 
-  override fun getThermalState(): String {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "nominal"
-    return when (powerManager.currentThermalStatus) {
-      PowerManager.THERMAL_STATUS_NONE -> "nominal"
-      PowerManager.THERMAL_STATUS_LIGHT,
-      PowerManager.THERMAL_STATUS_MODERATE -> "fair"
-      PowerManager.THERMAL_STATUS_SEVERE -> "serious"
-      else -> "critical"
+  private var thermalListener: Any? = null
+
+  private val powerSaveReceiver = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      emitOnLowPowerModeChange(powerManager.isPowerSaveMode)
     }
   }
 
+  init {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      val listener = PowerManager.OnThermalStatusChangedListener { status ->
+        emitOnThermalChange(thermalName(status))
+      }
+      powerManager.addThermalStatusListener(listener)
+      thermalListener = listener
+    }
+
+    val filter = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      reactContext.registerReceiver(powerSaveReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+    } else {
+      reactContext.registerReceiver(powerSaveReceiver, filter)
+    }
+  }
+
+  private fun thermalName(status: Int): String = when (status) {
+    PowerManager.THERMAL_STATUS_NONE -> "nominal"
+    PowerManager.THERMAL_STATUS_LIGHT,
+    PowerManager.THERMAL_STATUS_MODERATE -> "fair"
+    PowerManager.THERMAL_STATUS_SEVERE -> "serious"
+    else -> "critical"
+  }
+
+  override fun getThermalState(): String {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "nominal"
+    return thermalName(powerManager.currentThermalStatus)
+  }
+
   override fun isLowPowerMode(): Boolean = powerManager.isPowerSaveMode
+
+  override fun invalidate() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      (thermalListener as? PowerManager.OnThermalStatusChangedListener)?.let {
+        powerManager.removeThermalStatusListener(it)
+      }
+    }
+    reactApplicationContext.unregisterReceiver(powerSaveReceiver)
+    super.invalidate()
+  }
 
   companion object {
     const val NAME = NativeDeviceHealthSpec.NAME

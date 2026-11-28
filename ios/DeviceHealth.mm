@@ -2,7 +2,26 @@
 
 @implementation DeviceHealth
 
-- (NSString *)getThermalState {
+- (instancetype)init {
+  if (self = [super init]) {
+    NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+    [center addObserver:self
+               selector:@selector(thermalStateDidChange)
+                   name:NSProcessInfoThermalStateDidChangeNotification
+                 object:nil];
+    [center addObserver:self
+               selector:@selector(powerStateDidChange)
+                   name:NSProcessInfoPowerStateDidChangeNotification
+                 object:nil];
+  }
+  return self;
+}
+
+- (void)dealloc {
+  [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (NSString *)currentThermalState {
   switch (NSProcessInfo.processInfo.thermalState) {
     case NSProcessInfoThermalStateNominal:  return @"nominal";
     case NSProcessInfoThermalStateFair:     return @"fair";
@@ -10,6 +29,18 @@
     case NSProcessInfoThermalStateCritical: return @"critical";
   }
   return @"nominal";
+}
+
+- (void)thermalStateDidChange {
+  [self emitOnThermalChange:[self currentThermalState]];
+}
+
+- (void)powerStateDidChange {
+  [self emitOnLowPowerModeChange:NSProcessInfo.processInfo.isLowPowerModeEnabled];
+}
+
+- (NSString *)getThermalState {
+  return [self currentThermalState];
 }
 
 - (NSNumber *)isLowPowerMode {

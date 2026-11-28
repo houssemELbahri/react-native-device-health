@@ -1,5 +1,5 @@
 #import <DeviceHealthSpec/DeviceHealthSpec.h>
 
-@interface DeviceHealth : NSObject <NativeDeviceHealthSpec>
+@interface DeviceHealth : NativeDeviceHealthSpecBase <NativeDeviceHealthSpec>
 
 @end

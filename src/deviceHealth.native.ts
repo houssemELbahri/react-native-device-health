@@ -1,4 +1,5 @@
 import DeviceHealth from './NativeDeviceHealth';
+import type { EventSubscription } from 'react-native';
 
 export function getThermalState(): string {
   return DeviceHealth.getThermalState();
@@ -6,4 +7,16 @@ export function getThermalState(): string {
 
 export function isLowPowerMode(): boolean {
   return DeviceHealth.isLowPowerMode();
+}
+
+export function addThermalChangeListener(
+  listener: (state: string) => void
+): EventSubscription {
+  return DeviceHealth.onThermalChange(listener);
+}
+
+export function addLowPowerModeListener(
+  listener: (enabled: boolean) => void
+): EventSubscription {
+  return DeviceHealth.onLowPowerModeChange(listener);
 }
