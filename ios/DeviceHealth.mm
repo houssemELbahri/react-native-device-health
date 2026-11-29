@@ -47,6 +47,26 @@
   return @(NSProcessInfo.processInfo.isLowPowerModeEnabled);
 }
 
+- (void)getStorageInfo:(RCTPromiseResolveBlock)resolve
+                reject:(RCTPromiseRejectBlock)reject {
+  NSError *error = nil;
+  NSURL *home = [NSURL fileURLWithPath:NSHomeDirectory()];
+  NSDictionary *values = [home resourceValuesForKeys:@[
+    NSURLVolumeAvailableCapacityForImportantUsageKey,
+    NSURLVolumeTotalCapacityKey
+  ] error:&error];
+
+  if (error != nil) {
+    reject(@"STORAGE_ERROR", error.localizedDescription, error);
+    return;
+  }
+
+  resolve(@{
+    @"free": values[NSURLVolumeAvailableCapacityForImportantUsageKey],
+    @"total": values[NSURLVolumeTotalCapacityKey]
+  });
+}
+
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
     (const facebook::react::ObjCTurboModule::InitParams &)params {
   return std::make_shared<facebook::react::NativeDeviceHealthSpecJSI>(params);

@@ -1,4 +1,4 @@
-import DeviceHealth from './NativeDeviceHealth';
+import DeviceHealth, { type StorageInfo } from './NativeDeviceHealth';
 import type { EventSubscription } from 'react-native';
 
 export function getThermalState(): string {
@@ -19,4 +19,8 @@ export function addLowPowerModeListener(
   listener: (enabled: boolean) => void
 ): EventSubscription {
   return DeviceHealth.onLowPowerModeChange(listener);
+}
+
+export function getStorageInfo(): Promise<StorageInfo> {
+  return DeviceHealth.getStorageInfo();
 }

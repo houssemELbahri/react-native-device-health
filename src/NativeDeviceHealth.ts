@@ -4,9 +4,14 @@ import {
   type CodegenTypes,
 } from 'react-native';
 
+export type StorageInfo = {
+  free: number;
+  total: number;
+};
 export interface Spec extends TurboModule {
   getThermalState(): string; // 'nominal' | 'fair' | 'serious' | 'critical'
   isLowPowerMode(): boolean;
+  getStorageInfo(): Promise<StorageInfo>;
   readonly onThermalChange: CodegenTypes.EventEmitter<string>;
   readonly onLowPowerModeChange: CodegenTypes.EventEmitter<boolean>;
 }

@@ -6,6 +6,9 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.PowerManager
+import android.os.StatFs
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 
 class DeviceHealthModule(reactContext: ReactApplicationContext) :
@@ -33,7 +36,11 @@ class DeviceHealthModule(reactContext: ReactApplicationContext) :
 
     val filter = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      reactContext.registerReceiver(powerSaveReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+      reactContext.registerReceiver(
+        powerSaveReceiver,
+        filter,
+        Context.RECEIVER_NOT_EXPORTED
+      )
     } else {
       reactContext.registerReceiver(powerSaveReceiver, filter)
     }
@@ -53,6 +60,19 @@ class DeviceHealthModule(reactContext: ReactApplicationContext) :
   }
 
   override fun isLowPowerMode(): Boolean = powerManager.isPowerSaveMode
+
+  override fun getStorageInfo(promise: Promise) {
+    try {
+      val stat = StatFs(reactApplicationContext.filesDir.path)
+      val result = Arguments.createMap().apply {
+        putDouble("free", stat.availableBytes.toDouble())
+        putDouble("total", stat.totalBytes.toDouble())
+      }
+      promise.resolve(result)
+    } catch (e: Exception) {
+      promise.reject("STORAGE_ERROR", e)
+    }
+  }
 
   override fun invalidate() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

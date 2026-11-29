@@ -1,4 +1,5 @@
 import type { EventSubscription } from 'react-native';
+import type { StorageInfo } from './NativeDeviceHealth';
 
 const NOT_SUPPORTED =
   "'react-native-device-health' is only supported on native platforms.";
@@ -20,5 +21,9 @@ export function addThermalChangeListener(
 export function addLowPowerModeListener(
   _listener: (enabled: boolean) => void
 ): EventSubscription {
+  throw new Error(NOT_SUPPORTED);
+}
+
+export async function getStorageInfo(): Promise<StorageInfo> {
   throw new Error(NOT_SUPPORTED);
 }
