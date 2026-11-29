@@ -1,5 +1,5 @@
 import type { EventSubscription } from 'react-native';
-import type { StorageInfo } from './NativeDeviceHealth';
+import type { StorageInfo, DeviceSnapshot } from './NativeDeviceHealth';
 
 const NOT_SUPPORTED =
   "'react-native-device-health' is only supported on native platforms.";
@@ -33,5 +33,9 @@ export async function getCacheSize(): Promise<number> {
 }
 
 export async function clearCache(): Promise<void> {
+  throw new Error(NOT_SUPPORTED);
+}
+
+export async function getSnapshot(): Promise<DeviceSnapshot> {
   throw new Error(NOT_SUPPORTED);
 }

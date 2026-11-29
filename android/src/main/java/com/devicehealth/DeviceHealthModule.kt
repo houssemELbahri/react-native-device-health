@@ -10,6 +10,7 @@ import android.os.StatFs
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.WritableMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -58,6 +59,20 @@ class DeviceHealthModule(reactContext: ReactApplicationContext) :
     else -> "critical"
   }
 
+  private fun readStorageInfo(): WritableMap {
+    val stat = StatFs(reactApplicationContext.filesDir.path)
+    return Arguments.createMap().apply {
+      putDouble("free", stat.availableBytes.toDouble())
+      putDouble("total", stat.totalBytes.toDouble())
+    }
+  }
+
+  private fun readCacheSize(): Long =
+    reactApplicationContext.cacheDir
+      .walkTopDown()
+      .filter { it.isFile }
+      .sumOf { it.length() }
+
   override fun getThermalState(): String {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "nominal"
     return thermalName(powerManager.currentThermalStatus)
@@ -67,12 +82,7 @@ class DeviceHealthModule(reactContext: ReactApplicationContext) :
 
   override fun getStorageInfo(promise: Promise) {
     try {
-      val stat = StatFs(reactApplicationContext.filesDir.path)
-      val result = Arguments.createMap().apply {
-        putDouble("free", stat.availableBytes.toDouble())
-        putDouble("total", stat.totalBytes.toDouble())
-      }
-      promise.resolve(result)
+      promise.resolve(readStorageInfo())
     } catch (e: Exception) {
       promise.reject("STORAGE_ERROR", e)
     }
@@ -81,11 +91,7 @@ class DeviceHealthModule(reactContext: ReactApplicationContext) :
   override fun getCacheSize(promise: Promise) {
     executor.execute {
       try {
-        val total = reactApplicationContext.cacheDir
-          .walkTopDown()
-          .filter { it.isFile }
-          .sumOf { it.length() }
-        promise.resolve(total.toDouble())
+        promise.resolve(readCacheSize().toDouble())
       } catch (e: Exception) {
         promise.reject("CACHE_ERROR", e)
       }
@@ -99,6 +105,22 @@ class DeviceHealthModule(reactContext: ReactApplicationContext) :
         promise.resolve(null)
       } catch (e: Exception) {
         promise.reject("CACHE_ERROR", e)
+      }
+    }
+  }
+
+  override fun getSnapshot(promise: Promise) {
+    executor.execute {
+      try {
+        val snapshot = Arguments.createMap().apply {
+          putString("thermal", getThermalState())
+          putBoolean("lowPowerMode", powerManager.isPowerSaveMode)
+          putMap("storage", readStorageInfo())
+          putDouble("cacheSize", readCacheSize().toDouble())
+        }
+        promise.resolve(snapshot)
+      } catch (e: Exception) {
+        promise.reject("SNAPSHOT_ERROR", e)
       }
     }
   }

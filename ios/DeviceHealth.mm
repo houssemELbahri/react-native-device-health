@@ -39,6 +39,45 @@
   [self emitOnLowPowerModeChange:NSProcessInfo.processInfo.isLowPowerModeEnabled];
 }
 
+- (NSURL *)cacheDirectory {
+  return [[NSFileManager defaultManager] URLsForDirectory:NSCachesDirectory
+                                                inDomains:NSUserDomainMask].firstObject;
+}
+
+- (NSDictionary *)readStorageInfo:(NSError **)error {
+  NSURL *home = [NSURL fileURLWithPath:NSHomeDirectory()];
+  NSDictionary *values = [home resourceValuesForKeys:@[
+    NSURLVolumeAvailableCapacityForImportantUsageKey,
+    NSURLVolumeTotalCapacityKey
+  ] error:error];
+  if (values == nil) {
+    return nil;
+  }
+  return @{
+    @"free": values[NSURLVolumeAvailableCapacityForImportantUsageKey] ?: @0,
+    @"total": values[NSURLVolumeTotalCapacityKey] ?: @0
+  };
+}
+
+- (unsigned long long)readCacheSize {
+  NSFileManager *fm = [NSFileManager defaultManager];
+  NSDirectoryEnumerator *enumerator =
+    [fm enumeratorAtURL:[self cacheDirectory]
+      includingPropertiesForKeys:@[NSURLFileSizeKey, NSURLIsRegularFileKey]
+                         options:0
+                    errorHandler:nil];
+
+  unsigned long long total = 0;
+  for (NSURL *url in enumerator) {
+    NSDictionary *values = [url resourceValuesForKeys:@[NSURLFileSizeKey, NSURLIsRegularFileKey]
+                                                error:nil];
+    if ([values[NSURLIsRegularFileKey] boolValue]) {
+      total += [values[NSURLFileSizeKey] unsignedLongLongValue];
+    }
+  }
+  return total;
+}
+
 - (NSString *)getThermalState {
   return [self currentThermalState];
 }
@@ -50,47 +89,18 @@
 - (void)getStorageInfo:(RCTPromiseResolveBlock)resolve
                 reject:(RCTPromiseRejectBlock)reject {
   NSError *error = nil;
-  NSURL *home = [NSURL fileURLWithPath:NSHomeDirectory()];
-  NSDictionary *values = [home resourceValuesForKeys:@[
-    NSURLVolumeAvailableCapacityForImportantUsageKey,
-    NSURLVolumeTotalCapacityKey
-  ] error:&error];
-
-  if (error != nil) {
+  NSDictionary *info = [self readStorageInfo:&error];
+  if (info == nil) {
     reject(@"STORAGE_ERROR", error.localizedDescription, error);
     return;
   }
-
-  resolve(@{
-    @"free": values[NSURLVolumeAvailableCapacityForImportantUsageKey],
-    @"total": values[NSURLVolumeTotalCapacityKey]
-  });
-}
-
-- (NSURL *)cacheDirectory {
-  return [[NSFileManager defaultManager] URLsForDirectory:NSCachesDirectory
-                                                inDomains:NSUserDomainMask].firstObject;
+  resolve(info);
 }
 
 - (void)getCacheSize:(RCTPromiseResolveBlock)resolve
               reject:(RCTPromiseRejectBlock)reject {
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-    NSFileManager *fm = [NSFileManager defaultManager];
-    NSDirectoryEnumerator *enumerator =
-      [fm enumeratorAtURL:[self cacheDirectory]
-        includingPropertiesForKeys:@[NSURLFileSizeKey, NSURLIsRegularFileKey]
-                           options:0
-                      errorHandler:nil];
-
-    unsigned long long total = 0;
-    for (NSURL *url in enumerator) {
-      NSDictionary *values = [url resourceValuesForKeys:@[NSURLFileSizeKey, NSURLIsRegularFileKey]
-                                                  error:nil];
-      if ([values[NSURLIsRegularFileKey] boolValue]) {
-        total += [values[NSURLFileSizeKey] unsignedLongLongValue];
-      }
-    }
-    resolve(@(total));
+    resolve(@([self readCacheSize]));
   });
 }
 
@@ -103,7 +113,7 @@
                                 includingPropertiesForKeys:nil
                                                    options:0
                                                      error:&error];
-    if (error != nil) {
+    if (items == nil) {
       reject(@"CACHE_ERROR", error.localizedDescription, error);
       return;
     }
@@ -111,6 +121,24 @@
       [fm removeItemAtURL:item error:nil];
     }
     resolve(nil);
+  });
+}
+
+- (void)getSnapshot:(RCTPromiseResolveBlock)resolve
+             reject:(RCTPromiseRejectBlock)reject {
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+    NSError *error = nil;
+    NSDictionary *storage = [self readStorageInfo:&error];
+    if (storage == nil) {
+      reject(@"SNAPSHOT_ERROR", error.localizedDescription, error);
+      return;
+    }
+    resolve(@{
+      @"thermal": [self currentThermalState],
+      @"lowPowerMode": @(NSProcessInfo.processInfo.isLowPowerModeEnabled),
+      @"storage": storage,
+      @"cacheSize": @([self readCacheSize])
+    });
   });
 }
 

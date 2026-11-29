@@ -1,4 +1,7 @@
-import DeviceHealth, { type StorageInfo } from './NativeDeviceHealth';
+import DeviceHealth, {
+  type StorageInfo,
+  type DeviceSnapshot,
+} from './NativeDeviceHealth';
 import type { EventSubscription } from 'react-native';
 
 export function getThermalState(): string {
@@ -31,4 +34,8 @@ export function getCacheSize(): Promise<number> {
 
 export function clearCache(): Promise<void> {
   return DeviceHealth.clearCache();
+}
+
+export function getSnapshot(): Promise<DeviceSnapshot> {
+  return DeviceHealth.getSnapshot();
 }

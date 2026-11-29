@@ -8,12 +8,20 @@ export type StorageInfo = {
   free: number;
   total: number;
 };
+
+export type DeviceSnapshot = {
+  thermal: string;
+  lowPowerMode: boolean;
+  storage: StorageInfo;
+  cacheSize: number;
+};
 export interface Spec extends TurboModule {
   getThermalState(): string; // 'nominal' | 'fair' | 'serious' | 'critical'
   isLowPowerMode(): boolean;
   getStorageInfo(): Promise<StorageInfo>;
   getCacheSize(): Promise<number>;
   clearCache(): Promise<void>;
+  getSnapshot(): Promise<DeviceSnapshot>;
   readonly onThermalChange: CodegenTypes.EventEmitter<string>;
   readonly onLowPowerModeChange: CodegenTypes.EventEmitter<boolean>;
 }

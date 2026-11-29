@@ -8,7 +8,9 @@ import {
   isLowPowerMode,
   getCacheSize,
   clearCache,
+  getSnapshot,
   type StorageInfo,
+  type DeviceSnapshot,
 } from 'react-native-device-health';
 
 export default function App() {
@@ -16,6 +18,11 @@ export default function App() {
   const [lowPower, setLowPower] = useState(isLowPowerMode());
   const [storage, setStorage] = useState<StorageInfo | null>(null);
   const [cacheSize, setCacheSize] = useState<number | null>(null);
+  const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
+
+  const loadSnapshot = () => {
+    getSnapshot().then(setSnapshot).catch(console.warn);
+  };
 
   const loadCacheSize = () => {
     getCacheSize().then(setCacheSize).catch(console.warn);
@@ -56,6 +63,8 @@ export default function App() {
         {cacheSize === null ? 'loading…' : `${(cacheSize / 1e6).toFixed(2)} MB`}
       </Text>
       <Button title="Clear cache" onPress={onClearCache} />
+      <Button title="Load snapshot" onPress={loadSnapshot} />
+      {snapshot && <Text>{JSON.stringify(snapshot, null, 2)}</Text>}
     </View>
   );
 }

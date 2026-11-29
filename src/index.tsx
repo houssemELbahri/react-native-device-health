@@ -6,6 +6,7 @@ export {
   addLowPowerModeListener,
   getCacheSize,
   clearCache,
+  getSnapshot,
 } from './deviceHealth';
 
-export type { StorageInfo } from './NativeDeviceHealth';
+export type { StorageInfo, DeviceSnapshot } from './NativeDeviceHealth';
