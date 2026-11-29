@@ -24,3 +24,11 @@ export function addLowPowerModeListener(
 export function getStorageInfo(): Promise<StorageInfo> {
   return DeviceHealth.getStorageInfo();
 }
+
+export function getCacheSize(): Promise<number> {
+  return DeviceHealth.getCacheSize();
+}
+
+export function clearCache(): Promise<void> {
+  return DeviceHealth.clearCache();
+}

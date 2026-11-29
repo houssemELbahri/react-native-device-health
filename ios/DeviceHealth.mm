@@ -67,6 +67,53 @@
   });
 }
 
+- (NSURL *)cacheDirectory {
+  return [[NSFileManager defaultManager] URLsForDirectory:NSCachesDirectory
+                                                inDomains:NSUserDomainMask].firstObject;
+}
+
+- (void)getCacheSize:(RCTPromiseResolveBlock)resolve
+              reject:(RCTPromiseRejectBlock)reject {
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSDirectoryEnumerator *enumerator =
+      [fm enumeratorAtURL:[self cacheDirectory]
+        includingPropertiesForKeys:@[NSURLFileSizeKey, NSURLIsRegularFileKey]
+                           options:0
+                      errorHandler:nil];
+
+    unsigned long long total = 0;
+    for (NSURL *url in enumerator) {
+      NSDictionary *values = [url resourceValuesForKeys:@[NSURLFileSizeKey, NSURLIsRegularFileKey]
+                                                  error:nil];
+      if ([values[NSURLIsRegularFileKey] boolValue]) {
+        total += [values[NSURLFileSizeKey] unsignedLongLongValue];
+      }
+    }
+    resolve(@(total));
+  });
+}
+
+- (void)clearCache:(RCTPromiseResolveBlock)resolve
+            reject:(RCTPromiseRejectBlock)reject {
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSError *error = nil;
+    NSArray<NSURL *> *items = [fm contentsOfDirectoryAtURL:[self cacheDirectory]
+                                includingPropertiesForKeys:nil
+                                                   options:0
+                                                     error:&error];
+    if (error != nil) {
+      reject(@"CACHE_ERROR", error.localizedDescription, error);
+      return;
+    }
+    for (NSURL *item in items) {
+      [fm removeItemAtURL:item error:nil];
+    }
+    resolve(nil);
+  });
+}
+
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
     (const facebook::react::ObjCTurboModule::InitParams &)params {
   return std::make_shared<facebook::react::NativeDeviceHealthSpecJSI>(params);

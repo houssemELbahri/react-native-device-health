@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, Button } from 'react-native';
 import {
   addLowPowerModeListener,
   addThermalChangeListener,
   getStorageInfo,
   getThermalState,
   isLowPowerMode,
+  getCacheSize,
+  clearCache,
   type StorageInfo,
 } from 'react-native-device-health';
 
@@ -13,6 +15,18 @@ export default function App() {
   const [thermal, setThermal] = useState(getThermalState());
   const [lowPower, setLowPower] = useState(isLowPowerMode());
   const [storage, setStorage] = useState<StorageInfo | null>(null);
+  const [cacheSize, setCacheSize] = useState<number | null>(null);
+
+  const loadCacheSize = () => {
+    getCacheSize().then(setCacheSize).catch(console.warn);
+  };
+
+  useEffect(loadCacheSize, []);
+
+  const onClearCache = async () => {
+    await clearCache();
+    loadCacheSize();
+  };
 
   useEffect(() => {
     getStorageInfo().then(setStorage).catch(console.warn);
@@ -37,6 +51,11 @@ export default function App() {
           ? `${(storage.free / 1e9).toFixed(1)} GB free of ${(storage.total / 1e9).toFixed(1)} GB`
           : 'loading…'}
       </Text>
+      <Text>
+        Cache:{' '}
+        {cacheSize === null ? 'loading…' : `${(cacheSize / 1e6).toFixed(2)} MB`}
+      </Text>
+      <Button title="Clear cache" onPress={onClearCache} />
     </View>
   );
 }

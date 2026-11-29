@@ -27,3 +27,11 @@ export function addLowPowerModeListener(
 export async function getStorageInfo(): Promise<StorageInfo> {
   throw new Error(NOT_SUPPORTED);
 }
+
+export async function getCacheSize(): Promise<number> {
+  throw new Error(NOT_SUPPORTED);
+}
+
+export async function clearCache(): Promise<void> {
+  throw new Error(NOT_SUPPORTED);
+}

@@ -10,12 +10,16 @@ import android.os.StatFs
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 class DeviceHealthModule(reactContext: ReactApplicationContext) :
   NativeDeviceHealthSpec(reactContext) {
 
   private val powerManager =
     reactContext.getSystemService(Context.POWER_SERVICE) as PowerManager
+
+  private val executor: ExecutorService = Executors.newSingleThreadExecutor()
 
   private var thermalListener: Any? = null
 
@@ -74,6 +78,31 @@ class DeviceHealthModule(reactContext: ReactApplicationContext) :
     }
   }
 
+  override fun getCacheSize(promise: Promise) {
+    executor.execute {
+      try {
+        val total = reactApplicationContext.cacheDir
+          .walkTopDown()
+          .filter { it.isFile }
+          .sumOf { it.length() }
+        promise.resolve(total.toDouble())
+      } catch (e: Exception) {
+        promise.reject("CACHE_ERROR", e)
+      }
+    }
+  }
+
+  override fun clearCache(promise: Promise) {
+    executor.execute {
+      try {
+        reactApplicationContext.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+        promise.resolve(null)
+      } catch (e: Exception) {
+        promise.reject("CACHE_ERROR", e)
+      }
+    }
+  }
+
   override fun invalidate() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       (thermalListener as? PowerManager.OnThermalStatusChangedListener)?.let {
@@ -81,6 +110,7 @@ class DeviceHealthModule(reactContext: ReactApplicationContext) :
       }
     }
     reactApplicationContext.unregisterReceiver(powerSaveReceiver)
+    executor.shutdown()
     super.invalidate()
   }
 
