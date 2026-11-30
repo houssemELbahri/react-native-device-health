@@ -1,26 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Button, ScrollView, StyleSheet, Text } from 'react-native';
 import {
-  addLowPowerModeListener,
-  addMemoryWarningListener,
-  addThermalChangeListener,
   clearCache,
   getCacheSize,
   getSnapshot,
   getStorageInfo,
-  getThermalState,
-  isLowPowerMode,
+  useDeviceHealth,
   type DeviceSnapshot,
   type StorageInfo,
 } from 'react-native-device-health';
 
 export default function App() {
-  const [thermal, setThermal] = useState(getThermalState());
-  const [lowPower, setLowPower] = useState(isLowPowerMode());
+  const { thermal, lowPowerMode, lastMemoryWarning } = useDeviceHealth();
   const [storage, setStorage] = useState<StorageInfo | null>(null);
   const [cacheSize, setCacheSize] = useState<number | null>(null);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
-  const [memoryWarning, setMemoryWarning] = useState('none');
 
   const loadCacheSize = () => {
     getCacheSize().then(setCacheSize).catch(console.warn);
@@ -29,18 +23,6 @@ export default function App() {
   useEffect(() => {
     getStorageInfo().then(setStorage).catch(console.warn);
     loadCacheSize();
-
-    const thermalSub = addThermalChangeListener(setThermal);
-    const powerSub = addLowPowerModeListener(setLowPower);
-    const memorySub = addMemoryWarningListener((level) => {
-      setMemoryWarning(`${level} at ${new Date().toLocaleTimeString()}`);
-    });
-
-    return () => {
-      thermalSub.remove();
-      powerSub.remove();
-      memorySub.remove();
-    };
   }, []);
 
   const onClearCache = async () => {
@@ -55,7 +37,13 @@ export default function App() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text>Thermal: {thermal}</Text>
-      <Text>Low Power Mode: {lowPower ? 'ON' : 'OFF'}</Text>
+      <Text>Low Power Mode: {lowPowerMode ? 'ON' : 'OFF'}</Text>
+      <Text>
+        Last memory warning:{' '}
+        {lastMemoryWarning
+          ? `${lastMemoryWarning.level} at ${new Date(lastMemoryWarning.timestamp).toLocaleTimeString()}`
+          : 'none'}
+      </Text>
       <Text>
         Storage:{' '}
         {storage
@@ -67,7 +55,6 @@ export default function App() {
         {cacheSize === null ? 'loading…' : `${(cacheSize / 1e6).toFixed(2)} MB`}
       </Text>
       <Button title="Clear cache" onPress={onClearCache} />
-      <Text>Last memory warning: {memoryWarning}</Text>
       <Button title="Load snapshot" onPress={onLoadSnapshot} />
       {snapshot && <Text>{JSON.stringify(snapshot, null, 2)}</Text>}
     </ScrollView>
