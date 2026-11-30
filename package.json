@@ -43,7 +43,16 @@
   "keywords": [
     "react-native",
     "ios",
-    "android"
+    "android",
+    "turbo-module",
+    "new-architecture",
+    "device-health",
+    "thermal-state",
+    "low-power-mode",
+    "battery-saver",
+    "memory-warning",
+    "storage",
+    "performance"
   ],
   "repository": {
     "type": "git",
