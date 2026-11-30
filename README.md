@@ -175,4 +175,4 @@ MIT
 
 ---
 
-Made by [Houssem](https://github.com/houssemELbahri)
+Made by [Houssem Bahri](https://github.com/houssemELbahri)
