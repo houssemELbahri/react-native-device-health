@@ -13,6 +13,10 @@
                selector:@selector(powerStateDidChange)
                    name:NSProcessInfoPowerStateDidChangeNotification
                  object:nil];
+    [center addObserver:self
+               selector:@selector(memoryWarningReceived)
+                   name:UIApplicationDidReceiveMemoryWarningNotification
+                 object:nil];
   }
   return self;
 }
@@ -37,6 +41,10 @@
 
 - (void)powerStateDidChange {
   [self emitOnLowPowerModeChange:NSProcessInfo.processInfo.isLowPowerModeEnabled];
+}
+
+- (void)memoryWarningReceived {
+  [self emitOnMemoryWarning:@"critical"];
 }
 
 - (NSURL *)cacheDirectory {

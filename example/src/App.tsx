@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View, Button } from 'react-native';
+import { Button, ScrollView, StyleSheet, Text } from 'react-native';
 import {
   addLowPowerModeListener,
+  addMemoryWarningListener,
   addThermalChangeListener,
+  clearCache,
+  getCacheSize,
+  getSnapshot,
   getStorageInfo,
   getThermalState,
   isLowPowerMode,
-  getCacheSize,
-  clearCache,
-  getSnapshot,
-  type StorageInfo,
   type DeviceSnapshot,
+  type StorageInfo,
 } from 'react-native-device-health';
 
 export default function App() {
@@ -19,37 +20,40 @@ export default function App() {
   const [storage, setStorage] = useState<StorageInfo | null>(null);
   const [cacheSize, setCacheSize] = useState<number | null>(null);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
-
-  const loadSnapshot = () => {
-    getSnapshot().then(setSnapshot).catch(console.warn);
-  };
+  const [memoryWarning, setMemoryWarning] = useState('none');
 
   const loadCacheSize = () => {
     getCacheSize().then(setCacheSize).catch(console.warn);
   };
 
-  useEffect(loadCacheSize, []);
+  useEffect(() => {
+    getStorageInfo().then(setStorage).catch(console.warn);
+    loadCacheSize();
+
+    const thermalSub = addThermalChangeListener(setThermal);
+    const powerSub = addLowPowerModeListener(setLowPower);
+    const memorySub = addMemoryWarningListener((level) => {
+      setMemoryWarning(`${level} at ${new Date().toLocaleTimeString()}`);
+    });
+
+    return () => {
+      thermalSub.remove();
+      powerSub.remove();
+      memorySub.remove();
+    };
+  }, []);
 
   const onClearCache = async () => {
     await clearCache();
     loadCacheSize();
   };
 
-  useEffect(() => {
-    getStorageInfo().then(setStorage).catch(console.warn);
-  }, []);
-
-  useEffect(() => {
-    const thermalSub = addThermalChangeListener(setThermal);
-    const powerSub = addLowPowerModeListener(setLowPower);
-    return () => {
-      thermalSub.remove();
-      powerSub.remove();
-    };
-  }, []);
+  const onLoadSnapshot = () => {
+    getSnapshot().then(setSnapshot).catch(console.warn);
+  };
 
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container}>
       <Text>Thermal: {thermal}</Text>
       <Text>Low Power Mode: {lowPower ? 'ON' : 'OFF'}</Text>
       <Text>
@@ -63,17 +67,19 @@ export default function App() {
         {cacheSize === null ? 'loading…' : `${(cacheSize / 1e6).toFixed(2)} MB`}
       </Text>
       <Button title="Clear cache" onPress={onClearCache} />
-      <Button title="Load snapshot" onPress={loadSnapshot} />
+      <Text>Last memory warning: {memoryWarning}</Text>
+      <Button title="Load snapshot" onPress={onLoadSnapshot} />
       {snapshot && <Text>{JSON.stringify(snapshot, null, 2)}</Text>}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
+    padding: 24,
   },
 });

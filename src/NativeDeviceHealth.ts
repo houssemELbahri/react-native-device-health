@@ -15,8 +15,9 @@ export type DeviceSnapshot = {
   storage: StorageInfo;
   cacheSize: number;
 };
+
 export interface Spec extends TurboModule {
-  getThermalState(): string; // 'nominal' | 'fair' | 'serious' | 'critical'
+  getThermalState(): string;
   isLowPowerMode(): boolean;
   getStorageInfo(): Promise<StorageInfo>;
   getCacheSize(): Promise<number>;
@@ -24,6 +25,7 @@ export interface Spec extends TurboModule {
   getSnapshot(): Promise<DeviceSnapshot>;
   readonly onThermalChange: CodegenTypes.EventEmitter<string>;
   readonly onLowPowerModeChange: CodegenTypes.EventEmitter<boolean>;
+  readonly onMemoryWarning: CodegenTypes.EventEmitter<string>;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('DeviceHealth');

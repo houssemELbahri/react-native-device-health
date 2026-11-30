@@ -2,11 +2,13 @@ export {
   getThermalState,
   isLowPowerMode,
   getStorageInfo,
-  addThermalChangeListener,
-  addLowPowerModeListener,
   getCacheSize,
   clearCache,
   getSnapshot,
+  addThermalChangeListener,
+  addLowPowerModeListener,
+  addMemoryWarningListener,
 } from './deviceHealth';
 
-export type { StorageInfo, DeviceSnapshot } from './NativeDeviceHealth';
+export type { MemoryWarningLevel } from './deviceHealth';
+export type { DeviceSnapshot, StorageInfo } from './NativeDeviceHealth';

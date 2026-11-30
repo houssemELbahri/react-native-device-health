@@ -1,9 +1,11 @@
 package com.devicehealth
 
 import android.content.BroadcastReceiver
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.os.Build
 import android.os.PowerManager
 import android.os.StatFs
@@ -30,6 +32,26 @@ class DeviceHealthModule(reactContext: ReactApplicationContext) :
     }
   }
 
+  private val memoryCallbacks = object : ComponentCallbacks2 {
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+      when {
+        level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ->
+          emitOnMemoryWarning("critical")
+        level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ->
+          emitOnMemoryWarning("critical")
+        level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ->
+          emitOnMemoryWarning("low")
+      }
+    }
+
+    override fun onLowMemory() {
+      emitOnMemoryWarning("critical")
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {}
+  }
+
   init {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       val listener = PowerManager.OnThermalStatusChangedListener { status ->
@@ -49,6 +71,8 @@ class DeviceHealthModule(reactContext: ReactApplicationContext) :
     } else {
       reactContext.registerReceiver(powerSaveReceiver, filter)
     }
+
+    reactContext.applicationContext.registerComponentCallbacks(memoryCallbacks)
   }
 
   private fun thermalName(status: Int): String = when (status) {
@@ -132,6 +156,7 @@ class DeviceHealthModule(reactContext: ReactApplicationContext) :
       }
     }
     reactApplicationContext.unregisterReceiver(powerSaveReceiver)
+    reactApplicationContext.applicationContext.unregisterComponentCallbacks(memoryCallbacks)
     executor.shutdown()
     super.invalidate()
   }
