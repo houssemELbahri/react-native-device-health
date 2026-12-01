@@ -173,6 +173,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to learn how to run the example app and c
 
 MIT
 
----
+## Support this package!
 
-Made by [Houssem Bahri](https://github.com/houssemELbahri)
+Made with 💗 by [Houssem Bahri](https://github.com/houssemELbahri). If this package helps you, consider [becoming a sponsor](https://github.com/sponsors/houssemELbahri).
